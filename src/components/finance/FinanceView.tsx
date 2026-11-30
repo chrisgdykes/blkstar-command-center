@@ -65,30 +65,44 @@ function daysUntil(dateStr: string) {
   return `in ${diff}d`
 }
 
-// Account card gradient by account type/name
+// Account card gradient by account type/name — savings checked before checking
 function getCardStyle(account: Account): string {
   if (account.balance < 0) {
     return 'linear-gradient(135deg, #2e0a0a, #4a1010)'
   }
+  const name = account.name.toLowerCase()
+  if (name.includes('hsa') || name.includes('health')) {
+    return 'linear-gradient(135deg, #0a2a2a, #0f4a3a)'
+  }
+  if (name.includes('invest') || name.includes('brokerage') || name.includes('401') || name.includes('ira')) {
+    return 'linear-gradient(135deg, #1a0a2e, #2d1052)'
+  }
   if (account.offBudget) {
     return 'linear-gradient(135deg, #1a0a2e, #2d1052)'
   }
-  const name = account.name.toLowerCase()
-  if (name.includes('saving')) {
+  if (name.includes('saving') || name.includes('sav')) {
     return 'linear-gradient(135deg, #0a1a2e, #0f2a4a)'
   }
-  if (name.includes('check') || account.type === 'checking') {
+  if (name.includes('check') || name.includes('chk') || account.type === 'checking') {
     return 'linear-gradient(135deg, #0a2318, #143d28)'
   }
-  return 'linear-gradient(135deg, #1a0a2e, #2d1052)'
+  if (name.includes('credit') || name.includes('card') || account.type === 'credit') {
+    return 'linear-gradient(135deg, #2e0a0a, #4a1010)'
+  }
+  return 'linear-gradient(135deg, #0a1a2e, #0f2a4a)'
 }
 
 function getAccountRole(account: Account): string {
   const name = account.name.toLowerCase()
-  if (name.includes('check')) return 'Primary'
-  if (name.includes('saving')) return 'Emergency Fund'
+  if (name.includes('hsa')) return 'HSA Benefits'
+  if (name.includes('invest') || name.includes('brokerage')) return 'Investment'
+  if (name.includes('401')) return '401(k)'
+  if (name.includes('ira')) return 'IRA'
+  if (name.includes('credit') || name.includes('card') || account.type === 'credit') return 'Credit Card'
+  if (name.includes('saving') || name.includes('sav')) return 'Savings'
+  if (name.includes('check') || name.includes('chk') || account.type === 'checking') return 'Checking'
   if (account.offBudget) return 'Off Budget'
-  return 'On Budget'
+  return account.type || 'Account'
 }
 
 export default function FinanceView({ onBack }: { onBack: () => void }) {
