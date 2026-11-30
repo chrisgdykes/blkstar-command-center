@@ -135,9 +135,8 @@ export async function GET(req: Request) {
     }
 
     const calListData = await calListRes.json()
-    const calendars: CalendarListEntry[] = (calListData.items || []).filter(
-      (c: CalendarListEntry) => c.accessRole !== 'freeBusyReader'
-    )
+    // Include all calendars (freeBusyReader like US Holidays still returns event titles)
+    const calendars: CalendarListEntry[] = calListData.items || []
 
     // Step 2: fetch events from all calendars in parallel
     const now = new Date()

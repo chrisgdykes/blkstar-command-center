@@ -156,39 +156,122 @@ function RoverTile({ onNavigate }: { onNavigate: (view: import('@/types').Dashbo
   )
 }
 
+// ── Finance Pill (replaces 3 static tiles) ───────────────────────────────────
+
+interface FinanceSummary {
+  month: string
+  totalIncome: number
+  totalSpent: number
+  remaining: number
+  netWorth: number
+  accounts: { name: string; balance: number }[]
+}
+
+function FinancePill({ onNavigate }: { onNavigate: (view: import('@/types').DashboardView) => void }) {
+  const [data, setData]       = useState<FinanceSummary | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    fetch('/api/finance')
+      .then((r) => r.ok ? r.json() : null)
+      .then((d) => { if (d && !d.error) setData(d) })
+      .catch(() => {/* silent */})
+      .finally(() => setLoading(false))
+  }, [])
+
+  const fmt = (n: number) =>
+    new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n)
+
+  const spent    = data?.totalSpent  ?? 0
+  const income   = data?.totalIncome ?? 0
+  const netWorth = data?.netWorth    ?? 0
+  const spentPct = income > 0 ? Math.min(100, Math.round((spent / income) * 100)) : 0
+  const over     = data ? data.remaining < 0 : false
+  const monthLabel = data
+    ? new Date(data.month + '-02').toLocaleString('default', { month: 'short', year: '2-digit' })
+    : '—'
+
+  return (
+    <button
+      onClick={() => onNavigate('finance')}
+      className="relative bg-card rounded-xl border border-border px-4 py-2.5 text-left transition-all hover:border-accent hover:shadow-sm cursor-pointer overflow-hidden"
+    >
+      {/* Header row */}
+      <div className="flex items-center justify-between mb-2">
+        <div className="text-[10px] font-semibold text-text-muted uppercase tracking-wider">Finance</div>
+        <div className="text-[9px] font-mono text-text-muted/60">{monthLabel}</div>
+      </div>
+
+      {loading ? (
+        <div className="flex gap-6 animate-pulse">
+          {['Income', 'Spent', 'Net Worth'].map(l => (
+            <div key={l}>
+              <div className="h-4 w-14 bg-card-alt rounded mb-1" />
+              <div className="text-[9px] text-text-muted">{l}</div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="flex items-end gap-0">
+          {/* Income */}
+          <div className="flex-1 min-w-0">
+            <div className="text-base font-bold text-text leading-tight">{data ? fmt(income) : '$—'}</div>
+            <div className="text-[9px] text-text-muted mt-0.5">Income</div>
+          </div>
+
+          <div className="text-text-muted/30 text-xs px-2 pb-3">·</div>
+
+          {/* Spent */}
+          <div className="flex-1 min-w-0">
+            <div className={`text-base font-bold leading-tight ${over ? 'text-red-400' : 'text-text'}`}>
+              {data ? fmt(spent) : '$—'}
+            </div>
+            <div className="flex items-center gap-1 mt-0.5">
+              <div className="text-[9px] text-text-muted">Spent</div>
+              {data && (
+                <span className={`text-[8px] font-mono px-1 rounded ${over ? 'text-red-400 bg-red-400/10' : 'text-accent bg-accent/10'}`}>
+                  {spentPct}%
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="text-text-muted/30 text-xs px-2 pb-3">·</div>
+
+          {/* Net Worth */}
+          <div className="flex-1 min-w-0">
+            <div className={`text-base font-bold leading-tight ${netWorth >= 0 ? 'text-accent' : 'text-red-400'}`}>
+              {data ? fmt(netWorth) : '$—'}
+            </div>
+            <div className="text-[9px] text-text-muted mt-0.5">Net Worth</div>
+          </div>
+
+          {/* Spending bar — full width below the 3 stats */}
+          {data && (
+            <div className="absolute bottom-0 left-0 right-0 h-[3px] rounded-b-xl overflow-hidden">
+              <div
+                className="h-full rounded-b-xl transition-all duration-700"
+                style={{
+                  width: `${spentPct}%`,
+                  background: over ? '#f87171' : spentPct > 75 ? '#fbbf24' : '#4ade80',
+                }}
+              />
+            </div>
+          )}
+        </div>
+      )}
+    </button>
+  )
+}
+
 // ── Main Footer ───────────────────────────────────────────────────────────────
 
 export default function Footer({ onNavigate }: FooterProps) {
   return (
     <footer className="shrink-0 px-5 pb-3 pt-2">
-      <div className="grid gap-3" style={{ gridTemplateColumns: '1fr 1fr 1fr 1.4fr 1fr 1fr' }}>
+      <div className="grid gap-3" style={{ gridTemplateColumns: '3fr 1.4fr 1fr 1fr' }}>
 
-        <button
-          onClick={() => onNavigate('finance')}
-          className="bg-card rounded-xl border border-border px-3 py-2.5 text-left transition-all hover:border-accent hover:shadow-sm cursor-pointer"
-        >
-          <div className="text-[10px] font-semibold text-text-muted uppercase tracking-wider mb-1">Income &amp; Expenses</div>
-          <div className="text-lg font-bold text-text leading-tight">$—</div>
-          <div className="text-[10px] text-text-muted mt-0.5">This month</div>
-        </button>
-
-        <button
-          onClick={() => onNavigate('finance')}
-          className="bg-card rounded-xl border border-border px-3 py-2.5 text-left transition-all hover:border-accent hover:shadow-sm cursor-pointer"
-        >
-          <div className="text-[10px] font-semibold text-text-muted uppercase tracking-wider mb-1">Accounts</div>
-          <div className="text-lg font-bold text-text leading-tight">$—</div>
-          <div className="text-[10px] text-text-muted mt-0.5">Total balance</div>
-        </button>
-
-        <button
-          onClick={() => onNavigate('finance')}
-          className="bg-card rounded-xl border border-border px-3 py-2.5 text-left transition-all hover:border-accent hover:shadow-sm cursor-pointer"
-        >
-          <div className="text-[10px] font-semibold text-text-muted uppercase tracking-wider mb-1">Total Net Worth</div>
-          <div className="text-lg font-bold text-text leading-tight">$—</div>
-          <div className="text-[10px] text-text-muted mt-0.5">Updated today</div>
-        </button>
+        <FinancePill onNavigate={onNavigate} />
 
         <button
           onClick={() => onNavigate('fitness')}
