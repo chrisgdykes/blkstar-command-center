@@ -11,6 +11,7 @@ import DayView from '@/components/calendar/DayView'
 import PlannerView from '@/components/calendar/PlannerView'
 import FitnessView from '@/components/fitness/FitnessView'
 import RoverView from '@/components/rover/RoverView'
+import FinanceView from '@/components/finance/FinanceView'
 
 export default function Dashboard() {
   const [view, setView] = useState<DashboardView>('home')
@@ -66,7 +67,7 @@ export default function Dashboard() {
         )}
         {view === 'week' && <PlannerView onBack={() => navigateTo('home')} />}
         {view === 'planner' && <PlannerView onBack={() => navigateTo('home')} />}
-        {view === 'finance' && <PlaceholderView label="Finance Dashboard" onBack={() => navigateTo('home')} />}
+        {view === 'finance' && <FinanceView onBack={() => navigateTo('home')} />}
         {view === 'briefing' && <PlaceholderView label="Morning Briefing" onBack={() => navigateTo('home')} />}
         {view === 'fitness' && <FitnessView onBack={() => navigateTo('home')} />}
         {view === 'rover' && <RoverView onBack={() => navigateTo('home')} />}
@@ -74,7 +75,7 @@ export default function Dashboard() {
         {view === 'shopping' && <KitchenShopping onBack={() => navigateTo('home')} />}
       </main>
 
-      <Footer onNavigate={navigateTo} />
+      {view === 'home' && <Footer onNavigate={navigateTo} />}
     </div>
   )
 }
