@@ -22,6 +22,31 @@ interface UpcomingBill {
   date: string
 }
 
+interface Task {
+  id: string
+  content: string
+  due?: { date: string; datetime?: string }
+  priority: number
+}
+
+interface TaskStats {
+  due_today: number
+  due_tomorrow: number
+  total: number
+  completed: number
+}
+
+interface CalEvent {
+  id: string
+  title: string
+  start_at: string
+  end_at: string
+  all_day: boolean
+  calendar_name: string
+  calendar_color: string
+  life_area: string
+}
+
 interface FinanceSummary {
   month: string
   totalBudgeted: number
@@ -110,6 +135,15 @@ export default function FinanceView({ onBack }: { onBack: () => void }) {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
 
+  // Tasks
+  const [taskStats, setTaskStats] = useState<TaskStats | null>(null)
+  const [upcomingTasks, setUpcomingTasks] = useState<Task[]>([])
+  const [tasksLoading, setTasksLoading] = useState(true)
+
+  // Calendar
+  const [todayEvents, setTodayEvents] = useState<CalEvent[]>([])
+  const [calLoading, setCalLoading] = useState(true)
+
   useEffect(() => {
     fetch('/api/finance')
       .then((r) => r.json())
@@ -119,6 +153,46 @@ export default function FinanceView({ onBack }: { onBack: () => void }) {
       })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false))
+  }, [])
+
+  useEffect(() => {
+    fetch('/api/tasks')
+      .then((r) => r.ok ? r.json() : null)
+      .then((d) => {
+        if (d?.stats) setTaskStats(d.stats)
+        if (d?.tasks) {
+          const today = new Date().toISOString().split('T')[0]
+          const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0]
+          const upcoming = (d.tasks as Task[]).filter(
+            (t) => t.due && (t.due.date === today || t.due.date === tomorrow)
+          ).slice(0, 6)
+          setUpcomingTasks(upcoming)
+        }
+      })
+      .catch(() => {/* silent */})
+      .finally(() => setTasksLoading(false))
+  }, [])
+
+  useEffect(() => {
+    fetch('/api/google-calendar')
+      .then((r) => r.ok ? r.json() : null)
+      .then((d) => {
+        if (d?.events) {
+          const now = new Date()
+          const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+          const todayEnd = new Date(todayStart.getTime() + 86400000)
+          const events = (d.events as CalEvent[])
+            .filter((e) => {
+              const start = new Date(e.start_at)
+              return start >= todayStart && start < todayEnd
+            })
+            .sort((a, b) => a.start_at.localeCompare(b.start_at))
+            .slice(0, 8)
+          setTodayEvents(events)
+        }
+      })
+      .catch(() => {/* silent */})
+      .finally(() => setCalLoading(false))
   }, [])
 
   const now = new Date()
@@ -413,6 +487,131 @@ export default function FinanceView({ onBack }: { onBack: () => void }) {
             </div>
           </div>
         )}
+
+        {/* ── TASKS + CALENDAR ROW ── */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.4fr)', gap: 16 }}>
+
+          {/* Tasks */}
+          <Card>
+            <CardTop
+              eyebrow="Todoist"
+              title="Tasks"
+              chip={taskStats ? `${taskStats.due_today} due today` : '—'}
+              chipColor={taskStats && taskStats.due_today > 0 ? 'yellow' : 'neutral'}
+            />
+            {tasksLoading ? (
+              <div style={{ fontSize: 12, color: 'rgba(255,255,255,.25)', fontFamily: '"IBM Plex Mono", monospace' }}>Loading…</div>
+            ) : !taskStats ? (
+              <div style={{ fontSize: 12, color: 'rgba(255,255,255,.25)', fontStyle: 'italic' }}>Todoist not connected</div>
+            ) : (
+              <>
+                {/* Stats row */}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 4 }}>
+                  {[
+                    { label: 'Today', value: taskStats.due_today },
+                    { label: 'Tomorrow', value: taskStats.due_tomorrow },
+                    { label: 'Total', value: taskStats.total },
+                  ].map(({ label, value }) => (
+                    <div
+                      key={label}
+                      style={{
+                        background: 'rgba(255,255,255,.05)',
+                        borderRadius: 10,
+                        padding: '10px 8px',
+                        textAlign: 'center',
+                      }}
+                    >
+                      <div style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-.03em' }}>{value}</div>
+                      <div style={{ fontFamily: '"IBM Plex Mono", monospace', fontSize: 8.5, letterSpacing: '.1em', textTransform: 'uppercase', color: 'rgba(255,255,255,.35)', marginTop: 3 }}>{label}</div>
+                    </div>
+                  ))}
+                </div>
+                {/* Completion bar */}
+                {taskStats.due_today > 0 && (
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10.5, color: 'rgba(255,255,255,.4)', marginBottom: 5 }}>
+                      <span>{taskStats.completed} completed</span>
+                      <span>{Math.round((taskStats.completed / taskStats.due_today) * 100)}%</span>
+                    </div>
+                    <div style={{ height: 5, borderRadius: 999, background: 'rgba(255,255,255,.08)' }}>
+                      <div style={{ height: '100%', borderRadius: 999, background: 'var(--accent, #4ade80)', width: `${Math.min(100, (taskStats.completed / taskStats.due_today) * 100)}%` }} />
+                    </div>
+                  </div>
+                )}
+                {/* Upcoming task list */}
+                {upcomingTasks.length > 0 && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 1, marginTop: 4 }}>
+                    {upcomingTasks.map((t, i) => {
+                      const isToday = t.due?.date === new Date().toISOString().split('T')[0]
+                      const priorityColor = t.priority === 1 ? '#f87171' : t.priority === 2 ? '#fbbf24' : t.priority === 3 ? '#60a5fa' : 'rgba(255,255,255,.25)'
+                      return (
+                        <div
+                          key={t.id}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 8,
+                            padding: '7px 0',
+                            borderBottom: i < upcomingTasks.length - 1 ? '1px solid rgba(255,255,255,.06)' : 'none',
+                          }}
+                        >
+                          <div style={{ width: 7, height: 7, borderRadius: '50%', background: priorityColor, flexShrink: 0 }} />
+                          <div style={{ fontSize: 12, flex: 1, lineHeight: 1.3 }}>{t.content}</div>
+                          <div style={{ fontFamily: '"IBM Plex Mono", monospace', fontSize: 9.5, color: isToday ? '#fbbf24' : 'rgba(255,255,255,.3)', flexShrink: 0 }}>
+                            {isToday ? 'today' : 'tmrw'}
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </>
+            )}
+          </Card>
+
+          {/* Today's Agenda */}
+          <Card>
+            <CardTop
+              eyebrow={new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
+              title="Today's Agenda"
+              chip={calLoading ? '…' : todayEvents.length > 0 ? `${todayEvents.length} events` : 'Clear'}
+              chipColor={todayEvents.length > 0 ? 'neutral' : 'green'}
+            />
+            {calLoading ? (
+              <div style={{ fontSize: 12, color: 'rgba(255,255,255,.25)', fontFamily: '"IBM Plex Mono", monospace' }}>Loading…</div>
+            ) : todayEvents.length === 0 ? (
+              <div style={{ fontSize: 12, color: 'rgba(255,255,255,.25)', fontStyle: 'italic' }}>No events today</div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                {todayEvents.map((ev, i) => {
+                  const timeStr = ev.all_day
+                    ? 'All day'
+                    : new Date(ev.start_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
+                  return (
+                    <div
+                      key={ev.id}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 10,
+                        padding: '8px 0',
+                        borderBottom: i < todayEvents.length - 1 ? '1px solid rgba(255,255,255,.06)' : 'none',
+                      }}
+                    >
+                      {/* Calendar color bar */}
+                      <div style={{ width: 3, borderRadius: 999, alignSelf: 'stretch', background: ev.calendar_color || '#6b7280', flexShrink: 0 }} />
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ev.title}</div>
+                        <div style={{ fontFamily: '"IBM Plex Mono", monospace', fontSize: 9.5, color: 'rgba(255,255,255,.35)', marginTop: 2 }}>{ev.calendar_name}</div>
+                      </div>
+                      <div style={{ fontFamily: '"IBM Plex Mono", monospace', fontSize: 10, color: 'rgba(255,255,255,.4)', flexShrink: 0 }}>{timeStr}</div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </Card>
+        </div>
 
         {/* ── PURCHASE ORDERS ── */}
         <div>
