@@ -67,7 +67,7 @@ const SERVICE_LABELS: Record<string, string> = {
 }
 
 const DEFAULT_RATES: Record<string, number> = {
-  overnight: 85, 'drop-in': 25, 'day sitting': 85, 'dog walk': 35,
+  overnight: 85, 'drop-in': 30, 'day sitting': 85, 'dog walk': 35,
 }
 
 // ── Job Row ───────────────────────────────────────────────────────────────────

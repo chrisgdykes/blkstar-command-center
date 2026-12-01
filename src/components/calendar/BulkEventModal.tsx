@@ -4,7 +4,8 @@ import { useState, useEffect, useCallback } from 'react'
 
 interface RoverClient {
   id: string
-  clientName: string
+  name: string        // from API: rover_clients.name
+  clientName?: string // legacy alias
   dogs: string[]
   pet_count: number
 }
@@ -15,12 +16,12 @@ interface BulkEventModalProps {
 }
 
 const EVENT_TYPES = [
-  { label: 'Drop-In Visit', emoji: '🐾', duration: 30 },
-  { label: 'Dog Walking',   emoji: '🦮', duration: 30 },
-  { label: 'House Sitting', emoji: '🏠', duration: 0 },
-  { label: 'Boarding',      emoji: '🛏️', duration: 0 },
-  { label: 'Meet & Greet',  emoji: '🤝', duration: 30 },
-  { label: 'Custom',        emoji: '✏️', duration: 0 },
+  { label: 'Drop-In Visit', emoji: '🐾', duration: 30, serviceKey: 'drop-in' },
+  { label: 'Dog Walking',   emoji: '🦮', duration: 30, serviceKey: 'dog walk' },
+  { label: 'House Sitting', emoji: '🏠', duration: 0,  serviceKey: 'overnight' },
+  { label: 'Boarding',      emoji: '🛏️', duration: 0,  serviceKey: 'overnight' },
+  { label: 'Meet & Greet',  emoji: '🤝', duration: 30, serviceKey: null },
+  { label: 'Custom',        emoji: '✏️', duration: 0,  serviceKey: null },
 ]
 
 const DEFAULT_TIMES: Record<string, string> = {
@@ -100,11 +101,28 @@ export default function BulkEventModal({ onClose, onCreated }: BulkEventModalPro
     })
   }, [])
 
-  const title = eventType.label === 'Custom'
-    ? customTitle
-    : selectedClient
-      ? `${eventType.emoji} ${eventType.label} · ${selectedClient.clientName}`
+  // When a client is selected and service has a key, build a parser-compatible title:
+  // "drop-in - Maui + Jilly (2)" so the earnings calculator matches the right client rate.
+  // Otherwise fall back to a human-readable title.
+  const title = (() => {
+    if (eventType.label === 'Custom') return customTitle
+    if (selectedClient && eventType.serviceKey) {
+      const pets = selectedClient.dogs?.length
+        ? selectedClient.dogs.join(' + ')
+        : selectedClient.clientName
+      const count = selectedClient.pet_count ?? selectedClient.dogs?.length ?? 1
+      return `${eventType.serviceKey} - ${pets} (${count})`
+    }
+    return `${eventType.emoji} ${eventType.label}`
+  })()
+
+  // Human-readable preview (always shown to the user)
+  const titlePreview = (() => {
+    if (eventType.label === 'Custom') return customTitle
+    return selectedClient
+      ? `${eventType.emoji} ${eventType.label} · ${selectedClient.name || selectedClient.clientName || ''}`
       : `${eventType.emoji} ${eventType.label}`
+  })()
 
   const handleCreate = async () => {
     if (selectedDates.size === 0) return
@@ -239,8 +257,13 @@ export default function BulkEventModal({ onClose, onCreated }: BulkEventModalPro
       <div style={{ background: C.surface, borderRadius: 10, padding: '10px 12px', border: `1px solid ${C.border}` }}>
         <p style={{ color: C.muted, fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.08em', margin: '0 0 4px' }}>Event title preview</p>
         <p style={{ color: C.text, fontSize: 13, fontWeight: 500, margin: 0 }}>
-          {title || <span style={{ color: C.dim, fontStyle: 'italic' }}>Enter a title…</span>}
+          {titlePreview || <span style={{ color: C.dim, fontStyle: 'italic' }}>Enter a title…</span>}
         </p>
+        {selectedClient && eventType.serviceKey && (
+          <p style={{ color: C.dim, fontSize: 10, marginTop: 3, fontFamily: 'monospace' }}>
+            calendar: {title}
+          </p>
+        )}
       </div>
 
       <Btn onClick={() => setStep('dates')} disabled={eventType.label === 'Custom' && !customTitle.trim()}>
@@ -338,10 +361,10 @@ export default function BulkEventModal({ onClose, onCreated }: BulkEventModalPro
 
       {/* Event summary card */}
       <div style={{ background: C.surface, borderRadius: 10, padding: '10px 12px', border: `1px solid ${C.border}`, marginBottom: 10 }}>
-        <p style={{ color: C.text, fontWeight: 600, fontSize: 14, margin: '0 0 3px' }}>{title}</p>
+        <p style={{ color: C.text, fontWeight: 600, fontSize: 14, margin: '0 0 3px' }}>{titlePreview}</p>
         <p style={{ color: C.muted, fontSize: 12, margin: 0 }}>
           {allDay ? 'All day' : `${startTime} – ${endTime}`}
-          {selectedClient && ` · ${selectedClient.clientName}`}
+          {selectedClient && ` · ${selectedClient.name || selectedClient.clientName || ''}`}
         </p>
       </div>
 
