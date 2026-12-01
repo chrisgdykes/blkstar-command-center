@@ -27,6 +27,7 @@ export default function CenterColumn({ onNavigate }: CenterColumnProps) {
   const [viewMonth, setViewMonth] = useState(today.getMonth())
   const [eventsByDate, setEventsByDate] = useState<Record<string, CalendarEvent[]>>({})
   const [fetchKey, setFetchKey] = useState(0)
+  const [calError, setCalError] = useState<'disconnected' | 'failed' | null>(null)
 
   useEffect(() => {
     const now = new Date()
@@ -38,11 +39,16 @@ export default function CenterColumn({ onNavigate }: CenterColumnProps) {
 
   // Fetch events and build date→events map; re-runs when fetchKey changes
   useEffect(() => {
+    setCalError(null)
     const bust = fetchKey > 0 ? `?bust=${fetchKey}` : ''
     fetch(`/api/google-calendar${bust}`)
-      .then(r => r.ok ? r.json() : null)
-      .then(data => {
-        if (!data?.events) return
+      .then(r => r.json().then(data => ({ ok: r.ok, data })))
+      .then(({ ok, data }) => {
+        if (!ok || data?.error) {
+          setCalError(data?.error === 'not_connected' ? 'disconnected' : 'failed')
+          return
+        }
+        setCalError(null)
         const map: Record<string, CalendarEvent[]> = {}
         for (const event of data.events as CalendarEvent[]) {
           const dateKey = event.start_at.slice(0, 10)
@@ -51,7 +57,7 @@ export default function CenterColumn({ onNavigate }: CenterColumnProps) {
         }
         setEventsByDate(map)
       })
-      .catch(() => {/* silent fail */})
+      .catch(() => setCalError('failed'))
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fetchKey])
 
@@ -157,6 +163,21 @@ export default function CenterColumn({ onNavigate }: CenterColumnProps) {
           </button>
         </div>
       </div>
+
+      {/* Calendar reconnect banner */}
+      {calError && (
+        <div className="flex items-center justify-between gap-2 mb-2 px-2 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-[10px]">
+          <span className="text-amber-400 font-medium">
+            {calError === 'disconnected' ? '⚠ Google Calendar not connected' : '⚠ Calendar sync failed — token expired'}
+          </span>
+          <a
+            href="/api/google-calendar/auth"
+            className="text-accent font-semibold underline underline-offset-2 hover:text-accent/80 transition-colors whitespace-nowrap"
+          >
+            Reconnect →
+          </a>
+        </div>
+      )}
 
       {/* Weekday Headers */}
       <div className="grid grid-cols-7 mb-2">
