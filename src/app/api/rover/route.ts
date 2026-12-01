@@ -12,7 +12,7 @@ const MVP_USER_ID        = '00000000-0000-0000-0000-000000000001'
 
 const DEFAULT_RATES: Record<string, number> = {
   overnight:     85,
-  'drop-in':     30,
+  'drop-in':     25,
   'day sitting': 85,
   'dog walk':    35,
 }
