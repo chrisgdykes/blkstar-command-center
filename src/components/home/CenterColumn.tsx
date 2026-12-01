@@ -29,6 +29,13 @@ export default function CenterColumn({ onNavigate }: CenterColumnProps) {
   const [fetchKey, setFetchKey] = useState(0)
   const [calError, setCalError] = useState<'disconnected' | 'failed' | null>(null)
 
+  // Listen for bulk-event-created event from Header's BulkEventModal
+  useEffect(() => {
+    const handler = () => setFetchKey(k => k + 1)
+    window.addEventListener('calendar:refresh', handler)
+    return () => window.removeEventListener('calendar:refresh', handler)
+  }, [])
+
   useEffect(() => {
     const now = new Date()
     setToday(now)
