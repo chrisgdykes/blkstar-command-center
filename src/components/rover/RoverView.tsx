@@ -16,6 +16,8 @@ interface Job {
   earnings: number
   isPast: boolean
   isToday: boolean
+  googleEventId: string | null
+  calendarId: string | null
 }
 
 interface RoverData {
@@ -76,10 +78,16 @@ function JobRow({ job }: { job: Job }) {
   const color = SERVICE_COLORS[job.service] ?? '#888'
   const icon  = SERVICE_ICONS[job.service] ?? '🐕'
 
+  const gcalHref = job.googleEventId && job.calendarId
+    ? `https://calendar.google.com/calendar/r/eventedit/${job.googleEventId}?cid=${encodeURIComponent(job.calendarId)}`
+    : null
+
   return (
     <div
       className="flex items-center gap-3 py-2.5 border-b border-border last:border-0"
-      style={{ opacity: job.isPast && !job.isToday ? 0.55 : 1 }}
+      style={{ opacity: job.isPast && !job.isToday ? 0.55 : 1, cursor: gcalHref ? 'pointer' : 'default' }}
+      onClick={() => gcalHref && window.open(gcalHref, '_blank')}
+      title={gcalHref ? 'Open in Google Calendar' : undefined}
     >
       <div
         className="w-7 h-7 rounded-lg flex items-center justify-center text-sm shrink-0"
@@ -105,7 +113,12 @@ function JobRow({ job }: { job: Job }) {
           {job.clientName && <span className="text-text-muted"> · {job.clientName}</span>}
         </div>
       </div>
-      <div className="text-sm font-bold shrink-0" style={{ color }}>${job.earnings}</div>
+      <div className="flex items-center gap-1.5 shrink-0">
+        <span className="text-sm font-bold" style={{ color }}>${job.earnings}</span>
+        {gcalHref && (
+          <span className="text-[10px] text-text-muted opacity-0 group-hover:opacity-100 transition-opacity">↗</span>
+        )}
+      </div>
     </div>
   )
 }

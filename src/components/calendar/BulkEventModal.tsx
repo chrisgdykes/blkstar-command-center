@@ -109,7 +109,7 @@ export default function BulkEventModal({ onClose, onCreated }: BulkEventModalPro
     if (selectedClient && eventType.serviceKey) {
       const pets = selectedClient.dogs?.length
         ? selectedClient.dogs.join(' + ')
-        : selectedClient.clientName
+        : selectedClient.name || selectedClient.clientName
       const count = selectedClient.pet_count ?? selectedClient.dogs?.length ?? 1
       return `${eventType.serviceKey} - ${pets} (${count})`
     }
@@ -192,7 +192,7 @@ export default function BulkEventModal({ onClose, onCreated }: BulkEventModalPro
           <Chip active={!selectedClient} onClick={() => setSelectedClient(null)}>None</Chip>
           {clients.map(c => (
             <Chip key={c.id} active={selectedClient?.id === c.id} onClick={() => setSelectedClient(c)}>
-              {c.clientName}
+              {c.name || c.clientName}
             </Chip>
           ))}
           {clients.length === 0 && <span style={{ color: C.muted, fontSize: 12, fontStyle: 'italic' }}>No clients loaded</span>}

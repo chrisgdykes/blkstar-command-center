@@ -17,7 +17,7 @@ const DEFAULT_RATES: Record<string, number> = {
   'dog walk':    35,
 }
 
-const ADDITIONAL_PET_RATES: Record<string, number> = {
+const DEFAULT_ADDITIONAL_RATES: Record<string, number> = {
   overnight:     20,
   'drop-in':     10,
   'day sitting': 20,
@@ -32,31 +32,45 @@ const SERVICE_LABELS: Record<string, string> = {
 }
 
 // ── Client rate map ───────────────────────────────────────────────────────────
-// Built from rover_clients + rover_rates: dogName.lower → { serviceKey → rate }
+// Built from rover_clients + rover_rates: dogName.lower → { serviceKey → { rate, additional_rate } }
 
-type ClientRateMap = Map<string, { clientName: string; rates: Record<string, number>; petCount: number }>
+type ServiceRate = { rate: number; additional_rate: number }
+type ClientEntry = { clientName: string; rates: Record<string, ServiceRate>; petCount: number }
+type ClientRateMap = Map<string, ClientEntry>
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function loadClientRates(supabase: any): Promise<ClientRateMap> {
-  const { data, error } = await supabase
-    .from('rover_clients')
-    .select('name, dogs, pet_count, rover_rates(service_key, rate)')
+  // Two separate queries to avoid Supabase nested-select FK requirement
+  const [clientsResult, ratesResult] = await Promise.all([
+    supabase.from('rover_clients').select('id, name, dogs, pet_count'),
+    supabase.from('rover_rates').select('client_id, service_key, rate, additional_rate'),
+  ])
 
   const map: ClientRateMap = new Map()
-  if (error || !data) return map
+  if (clientsResult.error || !clientsResult.data) return map
 
-  for (const client of data as Array<{
-    name: string
-    dogs: string[]
-    pet_count: number
-    rover_rates: Array<{ service_key: string; rate: number }>
+  // Build lookup: client_id → { service_key → { rate, additional_rate } }
+  const ratesByClient: Record<string, Record<string, ServiceRate>> = {}
+  for (const r of (ratesResult.data ?? []) as Array<{
+    client_id: string; service_key: string; rate: number; additional_rate: number
   }>) {
-    const ratesByService: Record<string, number> = {}
-    for (const r of client.rover_rates ?? []) {
-      ratesByService[r.service_key] = r.rate
+    if (!ratesByClient[r.client_id]) ratesByClient[r.client_id] = {}
+    ratesByClient[r.client_id][r.service_key] = {
+      rate: r.rate,
+      additional_rate: r.additional_rate ?? 0,
     }
+  }
+
+  for (const client of clientsResult.data as Array<{
+    id: string; name: string; dogs: string[]; pet_count: number
+  }>) {
+    const rates = ratesByClient[client.id] ?? {}
     for (const dog of client.dogs ?? []) {
-      map.set(dog.toLowerCase().trim(), { clientName: client.name, rates: ratesByService, petCount: client.pet_count ?? 1 })
+      map.set(dog.toLowerCase().trim(), {
+        clientName: client.name,
+        rates,
+        petCount: client.pet_count ?? 1,
+      })
     }
   }
 
@@ -85,8 +99,8 @@ function parseEventTitle(title: string): { serviceKey: string | null; petName: s
 }
 
 // ── Calculate earnings ────────────────────────────────────────────────────────
-// Uses client-specific base rate if found, else default.
-// Additional-pet surcharge always uses the default table.
+// When a client has custom rates: base + (petCount-1) × additional_rate from their record.
+// When no match: use default base + (petCount-1) × default additional rate.
 
 function calcEarnings(
   serviceKey: string,
@@ -99,18 +113,26 @@ function calcEarnings(
   // Find client by matching any individual pet name in the event's pet field
   // e.g. "Maui + Jilly" → check "Maui" and "Jilly" separately
   const petTokens = petName.split(/[+,&]/).map(s => s.trim().toLowerCase()).filter(Boolean)
-  let matched: { clientName: string; rates: Record<string, number>; petCount: number } | undefined
+  let matched: ClientEntry | undefined
 
   for (const token of petTokens) {
     const entry = clientRates.get(token)
     if (entry) { matched = entry; break }
   }
 
-  const baseRate      = matched?.rates[serviceKey] ?? DEFAULT_RATES[serviceKey] ?? 0
-  const extraRate     = ADDITIONAL_PET_RATES[serviceKey] ?? 0
-  // Use client's stored pet count when matched; fall back to calendar event count
+  let perUnit: number
   const effectivePets = matched ? (matched.petCount ?? petCount) : petCount
-  const perUnit       = baseRate + Math.max(0, effectivePets - 1) * extraRate
+
+  if (matched && matched.rates[serviceKey]) {
+    // Client has custom pricing: base + (extra pets × additional_rate)
+    const { rate, additional_rate } = matched.rates[serviceKey]
+    perUnit = rate + Math.max(0, effectivePets - 1) * additional_rate
+  } else {
+    // Fall back to system defaults
+    const baseRate  = DEFAULT_RATES[serviceKey] ?? 0
+    const extraRate = DEFAULT_ADDITIONAL_RATES[serviceKey] ?? 0
+    perUnit = baseRate + Math.max(0, effectivePets - 1) * extraRate
+  }
 
   let earnings = perUnit
   if ((serviceKey === 'overnight' || serviceKey === 'day sitting') && startStr && endStr) {
