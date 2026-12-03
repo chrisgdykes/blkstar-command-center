@@ -10,7 +10,6 @@ type ServiceKey = typeof VALID_SERVICES[number]
 interface RateInput {
   service_key: ServiceKey
   rate: number
-  additional_rate?: number
 }
 
 interface ClientInput {
@@ -35,7 +34,7 @@ export async function GET() {
     .from('rover_clients')
     .select(`
       id, name, dogs, pet_count, notes, created_at,
-      rover_rates ( service_key, rate, additional_rate )
+      rover_rates ( service_key, rate )
     `)
     .order('name')
 
@@ -72,7 +71,7 @@ export async function POST(req: NextRequest) {
   if (body.rates?.length) {
     const rateRows = body.rates
       .filter(r => VALID_SERVICES.includes(r.service_key) && r.rate > 0)
-      .map(r => ({ client_id: client.id, service_key: r.service_key, rate: r.rate, additional_rate: r.additional_rate ?? 0 }))
+      .map(r => ({ client_id: client.id, service_key: r.service_key, rate: r.rate }))
 
     if (rateRows.length) {
       const { error: rateErr } = await supabase.from('rover_rates').insert(rateRows)
@@ -112,7 +111,7 @@ export async function PUT(req: NextRequest) {
   if (body.rates?.length) {
     const rateRows = body.rates
       .filter(r => VALID_SERVICES.includes(r.service_key) && r.rate > 0)
-      .map(r => ({ client_id: body.id, service_key: r.service_key, rate: r.rate, additional_rate: r.additional_rate ?? 0 }))
+      .map(r => ({ client_id: body.id, service_key: r.service_key, rate: r.rate }))
 
     if (rateRows.length) {
       const { error: rateErr } = await supabase.from('rover_rates').insert(rateRows)
