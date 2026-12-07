@@ -53,17 +53,17 @@ export async function GET() {
     let totalSpent = 0
     const categories: { name: string; budgeted: number; spent: number; group: string }[] = []
 
-    for (const group of budgetMonth.categoryGroups) {
+    for (const group of (budgetMonth.categoryGroups as any[])) {
       if (group.hidden) continue
-      for (const cat of group.categories) {
+      for (const cat of (group.categories ?? [])) {
         if (cat.hidden) continue
-        const budgeted = (cat.budgeted ?? 0) / 100
-        const spent = Math.abs((cat.spent ?? 0) / 100)
+        const budgeted = (Number(cat.budgeted) || 0) / 100
+        const spent = Math.abs((Number(cat.spent) || 0) / 100)
         totalBudgeted += budgeted
         totalSpent += spent
         categories.push({
-          name: cat.name,
-          group: group.name,
+          name: String(cat.name),
+          group: String(group.name),
           budgeted,
           spent,
         })
@@ -78,7 +78,7 @@ export async function GET() {
           const balance = await api.getAccountBalance(a.id)
           return {
             name: a.name,
-            type: a.type,
+            type: (a as any).type as string | undefined,
             offBudget: a.offbudget,
             balance: balance / 100,
           }
@@ -88,13 +88,13 @@ export async function GET() {
     const netWorth = accountSummary.reduce((sum, a) => sum + a.balance, 0)
 
     // Income from income category groups
-    const incomeGroups = budgetMonth.categoryGroups.filter(
-      (g: any) => g.is_income
+    const incomeGroups = (budgetMonth.categoryGroups as any[]).filter(
+      (g) => g.is_income
     )
     let totalIncome = 0
     for (const group of incomeGroups) {
-      for (const cat of (group as any).categories) {
-        totalIncome += Math.abs((cat.received ?? 0) / 100)
+      for (const cat of (group.categories ?? [])) {
+        totalIncome += Math.abs((Number(cat.received) || 0) / 100)
       }
     }
 
