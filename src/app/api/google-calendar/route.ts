@@ -31,15 +31,33 @@ const GOOGLE_COLOR_HEX: Record<string, string> = {
 }
 
 // Map calendar name keywords → life_area (for life_area field only)
+// Map calendar name → life_area key (matches lifeAreaColors in theme.ts)
+const LIFE_AREA_MAP: [string[], string][] = [
+  [['rover', 'pet', 'dog', 'drop-in', 'dropin', 'maui', 'jilly'], 'pet_care'],
+  [['medical', 'health', 'dental', 'doctor', 'therapy', 'nurse', 'hospital'], 'medical'],
+  [['gym', 'fitness', 'workout', 'run', 'yoga', 'training', 'lift'], 'fitness'],
+  [['food', 'meal', 'nutrition', 'lunch', 'dinner', 'breakfast', 'eat'], 'nutrition'],
+  [['work', 'client', 'sparc', 'business', 'meeting', 'call', 'project'], 'business'],
+  [['finance', 'money', 'bill', 'budget', 'bank', 'invoice'], 'financial'],
+  [['home', 'house', 'chore', 'clean', 'repair', 'errand'], 'home'],
+  [['class', 'study', 'school', 'course', 'learn', 'university', 'blkstar'], 'personal'],
+]
+
 function calNameToLifeArea(name: string): string {
   const n = name.toLowerCase()
-  if (n.includes('rover') || n.includes('pet') || n.includes('dog')) return 'personal'
-  if (n.includes('medical') || n.includes('health') || n.includes('dental') || n.includes('doctor')) return 'health'
-  if (n.includes('work') || n.includes('client') || n.includes('sparc') || n.includes('business')) return 'work'
-  if (n.includes('finance') || n.includes('money') || n.includes('bill')) return 'finance'
-  if (n.includes('auto') || n.includes('car') || n.includes('vehicle')) return 'personal'
-  if (n.includes('fitness') || n.includes('gym') || n.includes('workout')) return 'health'
+  for (const [keywords, area] of LIFE_AREA_MAP) {
+    if (keywords.some(k => n.includes(k))) return area
+  }
   return 'personal'
+}
+
+// Also classify by event title for events in generic calendars
+function titleLifeArea(title: string): string {
+  const t = title.toLowerCase()
+  for (const [keywords, area] of LIFE_AREA_MAP) {
+    if (keywords.some(k => t.includes(k))) return area
+  }
+  return ''
 }
 
 interface GoogleCalendarEvent {
@@ -160,10 +178,10 @@ export async function GET(req: Request) {
       if (!res.ok) return []
       const data = await res.json()
 
-      // Calendar-level color: prefer backgroundColor from API, fall back to colorId lookup
+      // Calendar-level color: Google API color, or null to let life_area color take over
       const calColor = cal.backgroundColor
         || (cal.colorId ? GOOGLE_COLOR_HEX[cal.colorId] : null)
-        || '#9CA3AF'
+        || null
 
       const calLifeArea = calNameToLifeArea(cal.summary)
 
@@ -183,9 +201,9 @@ export async function GET(req: Request) {
           external_id: e.id,
           calendar_name: cal.summary,
           calendar_id: cal.id,
-          // calendar_color: exact Google hex, used for pill color in the UI
-          calendar_color: eventColor ?? calColor,
-          life_area: calLifeArea,
+          // calendar_color: Google hex if set; null lets eventColor() in CalendarView use life_area
+          calendar_color: eventColor ?? calColor ?? undefined,
+          life_area: titleLifeArea(e.summary || '') || calLifeArea,
           event_type: 'task' as const,
         }
       })

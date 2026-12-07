@@ -42,7 +42,7 @@ export const lifeAreaColors = {
   pet_care: '#14B8A6',
   business: '#A78BFA',
   home: '#A87C5A',
-  personal: '#9CA3AF',
+  personal: '#6366F1',
 } as const
 
 export type LifeArea = keyof typeof lifeAreaColors
