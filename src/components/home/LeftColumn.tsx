@@ -97,7 +97,7 @@ export default function LeftColumn({ onNavigate }: LeftColumnProps) {
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-3 gap-2">
           <div className="bg-card-alt rounded-lg p-2.5 text-center">
             <div className="text-2xl font-bold text-text">{tasks.due_today}</div>
             <div className="text-[10px] text-text-muted font-medium">Due Today</div>
@@ -105,6 +105,10 @@ export default function LeftColumn({ onNavigate }: LeftColumnProps) {
           <div className="bg-card-alt rounded-lg p-2.5 text-center">
             <div className="text-2xl font-bold text-text">{tasks.due_tomorrow}</div>
             <div className="text-[10px] text-text-muted font-medium">Tomorrow</div>
+          </div>
+          <div className="bg-card-alt rounded-lg p-2.5 text-center">
+            <div className="text-2xl font-bold text-text">{tasks.total}</div>
+            <div className="text-[10px] text-text-muted font-medium">Total</div>
           </div>
         </div>
 
