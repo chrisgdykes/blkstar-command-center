@@ -46,8 +46,9 @@ export async function GET() {
     await api.sync()
 
     const month = getCurrentMonth()
-    const budgetMonth = await api.getBudgetMonth(month)
-    const accounts = await api.getAccounts()
+    // Actual's published types are stricter than the data it returns; treat as loose
+    const budgetMonth: any = await api.getBudgetMonth(month)
+    const accounts: any[] = await api.getAccounts()
 
     let totalBudgeted = 0
     let totalSpent = 0
@@ -73,8 +74,8 @@ export async function GET() {
     // Get real balance for each account individually
     const accountSummary = await Promise.all(
       accounts
-        .filter((a) => !a.closed)
-        .map(async (a) => {
+        .filter((a: any) => !a.closed)
+        .map(async (a: any) => {
           const balance = await api.getAccountBalance(a.id)
           return {
             name: a.name,
