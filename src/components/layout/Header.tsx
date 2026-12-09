@@ -125,12 +125,12 @@ export default function Header({ theme, onToggleTheme, currentView, onNavigate }
             <span className="text-accent text-base leading-none">+</span> Events
           </button>
 
-          {/* Week View Button */}
+          {/* Calendar View Button */}
           <button
-            onClick={() => onNavigate('week')}
+            onClick={() => onNavigate('calendar')}
             className="px-3 py-1.5 rounded-lg bg-accent text-white text-xs font-semibold hover:bg-accent-dark transition-colors"
           >
-            Week
+            Calendar
           </button>
         </div>
       </header>
