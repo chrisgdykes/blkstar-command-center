@@ -129,23 +129,53 @@ export default function RightColumn({ onNavigate }: RightColumnProps) {
         <h2 className="text-xs font-bold text-text-muted uppercase tracking-wider mb-2">
           Today&apos;s Menu
         </h2>
-        <div className="space-y-1.5">
-          {meals && meals.length === 0 && (
-            <div className="text-xs text-text-muted">Nothing planned today</div>
-          )}
-          {(meals ?? []).map((meal) => (
+
+        {meals && meals.length === 0 && (
+          <div className="text-xs text-text-muted">Nothing planned today</div>
+        )}
+
+        {(meals ?? []).length > 0 && (
+          <div
+            className="grid gap-1.5 mb-1.5"
+            style={{ gridTemplateColumns: `repeat(${Math.min((meals ?? []).length, 3)}, minmax(0, 1fr))` }}
+          >
+            {(meals ?? []).slice(0, 3).map((meal) => (
+              <div
+                key={meal.type}
+                className="text-center bg-card-alt rounded-lg p-1.5 border-2 transition-all"
+                style={{ borderColor: meal.active ? 'var(--today-border)' : 'transparent' }}
+              >
+                <div
+                  className="text-[7px] font-bold uppercase"
+                  style={{ color: meal.active ? 'var(--today-border)' : 'var(--text-muted)' }}
+                >
+                  {meal.type}
+                </div>
+                <div className="text-2xl my-0.5">{meal.emoji}</div>
+                <div className="text-[9px] text-text-secondary truncate">{meal.name}</div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {(() => {
+          const next = (meals ?? []).find((m) => m.active)
+          if (!next) return null
+          return (
             <div
-              key={meal.type}
-              className={`flex items-center gap-2 text-sm ${
-                meal.active ? 'text-text font-medium' : 'text-text-muted'
-              }`}
+              className="flex items-center gap-2 bg-card-alt rounded-md px-2 py-1.5"
+              style={{ borderLeft: '3px solid var(--accent)' }}
             >
-              <span className="text-base">{meal.emoji}</span>
-              <span className="flex-1 truncate">{meal.name}</span>
-              <span className="text-[10px]">{meal.time}</span>
+              <div className="min-w-0">
+                <div className="text-[7px] font-bold text-accent uppercase">Up Next</div>
+                <div className="text-[10px] font-semibold text-text truncate capitalize">
+                  {next.type} · {next.name}
+                </div>
+              </div>
+              <div className="ml-auto text-[9px] text-text-muted shrink-0">{next.time}</div>
             </div>
-          ))}
-        </div>
+          )
+        })()}
       </button>
 
       {/* News Feed */}
