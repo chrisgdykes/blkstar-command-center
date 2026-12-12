@@ -82,7 +82,7 @@ export default function LeftColumn({ onNavigate }: LeftColumnProps) {
   return (
     <>
       {/* Tasks Overview Card */}
-      <div className="bg-card rounded-xl border border-border p-4">
+      <div className="bg-card rounded-xl border border-border p-3">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-xs font-bold text-text-muted uppercase tracking-wider">
             Tasks
@@ -97,18 +97,18 @@ export default function LeftColumn({ onNavigate }: LeftColumnProps) {
           </span>
         </div>
 
-        <div className="grid grid-cols-3 gap-2">
-          <div className="bg-card-alt rounded-lg p-2.5 text-center">
-            <div className="text-2xl font-bold text-text">{tasks.due_today}</div>
-            <div className="text-[10px] text-text-muted font-medium">Due Today</div>
+        <div className="grid grid-cols-3 gap-1.5">
+          <div className="bg-card-alt rounded-lg p-2 text-center">
+            <div className="text-xl font-bold text-text">{tasks.due_today}</div>
+            <div className="text-[9px] text-text-muted font-medium">Due Today</div>
           </div>
-          <div className="bg-card-alt rounded-lg p-2.5 text-center">
-            <div className="text-2xl font-bold text-text">{tasks.due_tomorrow}</div>
-            <div className="text-[10px] text-text-muted font-medium">Tomorrow</div>
+          <div className="bg-card-alt rounded-lg p-2 text-center">
+            <div className="text-xl font-bold text-text">{tasks.due_tomorrow}</div>
+            <div className="text-[9px] text-text-muted font-medium">Tomorrow</div>
           </div>
-          <div className="bg-card-alt rounded-lg p-2.5 text-center">
-            <div className="text-2xl font-bold text-text">{tasks.total}</div>
-            <div className="text-[10px] text-text-muted font-medium">Total</div>
+          <div className="bg-card-alt rounded-lg p-2 text-center">
+            <div className="text-xl font-bold text-text">{tasks.total}</div>
+            <div className="text-[9px] text-text-muted font-medium">Total</div>
           </div>
         </div>
 
@@ -122,7 +122,7 @@ export default function LeftColumn({ onNavigate }: LeftColumnProps) {
       </div>
 
       {/* Today's Agenda */}
-      <div className="bg-card rounded-xl border border-border p-4 flex-1 flex flex-col min-h-0">
+      <div className="bg-card rounded-xl border border-border p-3 flex-1 flex flex-col min-h-0">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-xs font-bold text-text-muted uppercase tracking-wider">
             Today&apos;s Agenda
