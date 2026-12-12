@@ -205,7 +205,7 @@ export default function CenterColumn({ onNavigate }: CenterColumnProps) {
             ? `${cell.date.getFullYear()}-${String(cell.date.getMonth() + 1).padStart(2, '0')}-${String(cell.date.getDate()).padStart(2, '0')}`
             : null
           const dayEvents = dateKey ? (eventsByDate[dateKey] ?? []) : []
-          const visibleEvents = dayEvents.slice(0, 2)
+          const visibleEvents = dayEvents.slice(0, 3)
           const overflow = dayEvents.length - visibleEvents.length
 
           return (
@@ -237,7 +237,7 @@ export default function CenterColumn({ onNavigate }: CenterColumnProps) {
                 {visibleEvents.map((ev) => (
                   <div
                     key={ev.id}
-                    className="w-full truncate rounded px-1 text-[9px] font-semibold leading-tight py-px text-white"
+                    className="w-full truncate rounded px-1 text-[10px] font-semibold leading-tight py-px text-white"
                     style={{ backgroundColor: (ev as CalendarEvent & { calendar_color?: string }).calendar_color ?? lifeAreaColors[ev.life_area as keyof typeof lifeAreaColors] ?? '#6B7280' }}
                     title={ev.title}
                   >
@@ -245,7 +245,7 @@ export default function CenterColumn({ onNavigate }: CenterColumnProps) {
                   </div>
                 ))}
                 {overflow > 0 && (
-                  <div className="text-[8px] text-text-muted font-semibold pl-1">
+                  <div className="text-[9px] text-text-muted font-semibold pl-1">
                     +{overflow} more
                   </div>
                 )}

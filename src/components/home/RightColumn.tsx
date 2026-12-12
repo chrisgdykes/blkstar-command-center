@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import type { DashboardView, WeatherData, Meal, NewsItem } from '@/types'
+import type { DashboardView, WeatherData, Meal } from '@/types'
 import type { KitchenDayResponse } from '@/types/kitchen'
 
 interface RightColumnProps {
@@ -27,17 +27,17 @@ const mockWeather: WeatherData = {
 }
 
 
-const mockNews: NewsItem[] = [
-  { tag: 'TECH', headline: 'AI Infrastructure Spending Hits Record High' },
-  { tag: 'MARKET', headline: 'S&P 500 Reaches New All-Time High' },
-  { tag: 'DESIGN', headline: 'Figma Announces New AI Design Features' },
-]
-
 const mockShopping = [
   { item: 'Chicken breast (3 lb)', checked: false },
   { item: 'Broccoli', checked: true },
   { item: 'Brown rice', checked: false },
   { item: 'Olive oil', checked: false },
+  { item: 'Eggs (1 dozen)', checked: false },
+  { item: 'Greek yogurt', checked: false },
+  { item: 'Spinach', checked: true },
+  { item: 'Bananas', checked: false },
+  { item: 'Oats', checked: false },
+  { item: 'Almond milk', checked: false },
 ]
 
 export default function RightColumn({ onNavigate }: RightColumnProps) {
@@ -84,7 +84,7 @@ export default function RightColumn({ onNavigate }: RightColumnProps) {
   return (
     <>
       {/* Weather Card */}
-      <div className="bg-card rounded-xl border border-border p-4">
+      <div className="bg-card rounded-xl border border-border p-3">
         <div className="flex items-center justify-between mb-2">
           <h2 className="text-xs font-bold text-text-muted uppercase tracking-wider">
             Weather
@@ -124,7 +124,7 @@ export default function RightColumn({ onNavigate }: RightColumnProps) {
       {/* Today's Menu */}
       <button
         onClick={() => onNavigate('nutrition')}
-        className="bg-card rounded-xl border border-border p-4 text-left hover:border-accent transition-colors w-full"
+        className="bg-card rounded-xl border border-border p-3 text-left hover:border-accent transition-colors w-full"
       >
         <h2 className="text-xs font-bold text-text-muted uppercase tracking-wider mb-2">
           Today&apos;s Menu
@@ -178,31 +178,12 @@ export default function RightColumn({ onNavigate }: RightColumnProps) {
         })()}
       </button>
 
-      {/* News Feed */}
-      <div className="bg-card rounded-xl border border-border p-4 flex-1 min-h-0">
-        <h2 className="text-xs font-bold text-text-muted uppercase tracking-wider mb-2">
-          Headlines
-        </h2>
-        <div className="space-y-2">
-          {mockNews.map((item, i) => (
-            <div key={i} className="flex gap-2">
-              <span className="text-[9px] font-bold text-accent bg-accent/10 px-1.5 py-0.5 rounded shrink-0">
-                {item.tag}
-              </span>
-              <span className="text-xs text-text-secondary leading-tight line-clamp-2">
-                {item.headline}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-
       {/* Shopping List Mini */}
       <button
         onClick={() => onNavigate('shopping')}
-        className="bg-card rounded-xl border border-border p-4 text-left hover:border-accent transition-colors w-full"
+        className="bg-card rounded-xl border border-border p-3 text-left hover:border-accent transition-colors w-full flex-1 min-h-0 flex flex-col"
       >
-        <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center justify-between mb-2 shrink-0">
           <h2 className="text-xs font-bold text-text-muted uppercase tracking-wider">
             Shopping
           </h2>
@@ -210,8 +191,8 @@ export default function RightColumn({ onNavigate }: RightColumnProps) {
             {mockShopping.filter(s => !s.checked).length} items
           </span>
         </div>
-        <div className="space-y-1">
-          {mockShopping.slice(0, 4).map((item, i) => (
+        <div className="space-y-1 flex-1 min-h-0 overflow-y-auto agenda-scroll">
+          {mockShopping.map((item, i) => (
             <div key={i} className="flex items-center gap-2 text-xs">
               <span className={`w-3 h-3 rounded border flex items-center justify-center ${
                 item.checked ? 'bg-accent border-accent text-white' : 'border-border'
