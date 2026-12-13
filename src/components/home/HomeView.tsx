@@ -12,8 +12,8 @@ interface HomeViewProps {
 export default function HomeView({ onNavigate }: HomeViewProps) {
   return (
     <div className="flex gap-4 h-full overflow-hidden py-2">
-      {/* Left Column — 280px fixed */}
-      <div className="w-[280px] shrink-0 flex flex-col gap-3 overflow-hidden">
+      {/* Left Column — 215px fixed */}
+      <div className="w-[215px] shrink-0 flex flex-col gap-3 overflow-hidden">
         <LeftColumn onNavigate={onNavigate} />
       </div>
 
@@ -22,8 +22,8 @@ export default function HomeView({ onNavigate }: HomeViewProps) {
         <CenterColumn onNavigate={onNavigate} />
       </div>
 
-      {/* Right Column — 280px fixed */}
-      <div className="w-[280px] shrink-0 flex flex-col gap-3 overflow-hidden">
+      {/* Right Column — 215px fixed */}
+      <div className="w-[215px] shrink-0 flex flex-col gap-3 overflow-hidden">
         <RightColumn onNavigate={onNavigate} />
       </div>
     </div>

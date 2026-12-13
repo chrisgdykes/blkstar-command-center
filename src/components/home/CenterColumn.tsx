@@ -233,7 +233,7 @@ export default function CenterColumn({ onNavigate }: CenterColumnProps) {
           const dayEvents = dateKey ? (eventsByDate[dateKey] ?? []) : []
           const birthdays = dayEvents.filter(ev => ev.is_birthday)
           const otherEvents = dayEvents.filter(ev => !ev.is_birthday)
-          const visibleEvents = otherEvents.slice(0, 2)
+          const visibleEvents = otherEvents.slice(0, 3)
           const overflow = otherEvents.length - visibleEvents.length
           // "Sam's Birthday" -> "Sam"
           const names = [...new Set(birthdays.map(ev => ev.title.replace(/(['’]s)?\s*birthday/i, '').trim() || 'Birthday'))].join(', ')
@@ -274,7 +274,7 @@ export default function CenterColumn({ onNavigate }: CenterColumnProps) {
                 {visibleEvents.map((ev) => (
                   <div
                     key={ev.id}
-                    className="w-full truncate rounded px-1 text-[9px] font-semibold leading-tight py-px text-white"
+                    className="w-full truncate rounded px-1 text-[10px] font-semibold leading-tight py-px text-white"
                     style={{ backgroundColor: (ev as CalendarEvent & { calendar_color?: string }).calendar_color ?? lifeAreaColors[ev.life_area as keyof typeof lifeAreaColors] ?? '#6B7280' }}
                     title={ev.title}
                   >
@@ -282,7 +282,7 @@ export default function CenterColumn({ onNavigate }: CenterColumnProps) {
                   </div>
                 ))}
                 {overflow > 0 && (
-                  <div className="text-[8px] text-text-muted font-semibold pl-1">
+                  <div className="text-[9px] text-text-muted font-semibold pl-1">
                     +{overflow} more
                   </div>
                 )}
