@@ -1,6 +1,7 @@
 import { guard } from '@/lib/auth'
 import { NextResponse } from 'next/server'
 import { kitchenDb } from '@/lib/kitchenDb'
+import { ownerId } from '@/lib/kitchenProfile'
 import { normName, normUnit, toBase } from '@/lib/kitchenUnits'
 import type { KitchenIngredient } from '@/types/kitchen'
 
@@ -29,9 +30,11 @@ export async function GET(request: Request) {
   if (!ok(start) || !ok(end)) return NextResponse.json({ error: 'start & end (YYYY-MM-DD) required' }, { status: 400 })
 
   const sb = kitchenDb()
+  const owner = await ownerId(sb)
+  if (!owner) return NextResponse.json({ error: 'No profile' }, { status: 403 })
   const [mealsRes, invRes] = await Promise.all([
     sb.from('kitchen_meals').select('servings, recipe:kitchen_recipes(id,name,servings,ingredients)')
-      .gte('plan_date', start!).lte('plan_date', end!),
+      .eq('profile_id', owner).gte('plan_date', start!).lte('plan_date', end!),
     sb.from('kitchen_inventory').select('quantity, unit, food:kitchen_foods(match_key)'),
   ])
   if (mealsRes.error) return NextResponse.json({ error: mealsRes.error.message }, { status: 500 })

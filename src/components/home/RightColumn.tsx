@@ -1,8 +1,9 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import type { DashboardView, WeatherData, Meal } from '@/types'
+import { useState, useEffect, useRef } from 'react'
+import type { DashboardView, WeatherData, Meal, NewsItem } from '@/types'
 import type { KitchenDayResponse } from '@/types/kitchen'
+import NutritionPeople from '@/components/home/NutritionPeople'
 
 interface RightColumnProps {
   onNavigate: (view: DashboardView, date?: Date) => void
@@ -39,6 +40,115 @@ const mockShopping = [
   { item: 'Oats', checked: false },
   { item: 'Almond milk', checked: false },
 ]
+
+// Photo placeholders — swap src values for real food photos
+// Place photos in /public/meals/ and reference as '/meals/breakfast.jpg' etc.
+const MEAL_PHOTOS: Record<string, string> = {
+  breakfast: '/meals/breakfast.jpg',
+  lunch:     '/meals/lunch.jpg',
+  dinner:    '/meals/dinner.jpg',
+  snack:     '/meals/snack.jpg',
+}
+
+const MEAL_FALLBACK_COLORS: Record<string, string> = {
+  breakfast: '#7ED957',
+  lunch:     '#A78BFA',
+  dinner:    '#F59E0B',
+  snack:     '#60A5FA',
+}
+
+function MenuSlider({ meals, onNavigate }: { meals: Meal[]; onNavigate: () => void }) {
+  const [activeIdx, setActiveIdx] = useState(0)
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  const resetInterval = () => {
+    if (intervalRef.current) clearInterval(intervalRef.current)
+    intervalRef.current = setInterval(() => {
+      setActiveIdx((i) => (i + 1) % meals.length)
+    }, 4000)
+  }
+
+  useEffect(() => {
+    if (meals.length === 0) return
+    // Start on the active meal
+    const idx = meals.findIndex((m) => m.active)
+    if (idx >= 0) setActiveIdx(idx)
+    resetInterval()
+    return () => { if (intervalRef.current) clearInterval(intervalRef.current) }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [meals])
+
+  if (meals.length === 0) {
+    return <div className="text-xs text-text-muted py-2">Nothing planned today</div>
+  }
+
+  const meal = meals[activeIdx]
+  const photoSrc = MEAL_PHOTOS[meal.type] ?? null
+  const color = MEAL_FALLBACK_COLORS[meal.type] ?? '#A78BFA'
+
+  return (
+    <div className="relative overflow-hidden rounded-lg" style={{ height: 140 }}>
+      {/* Photo or colored background */}
+      {photoSrc ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={photoSrc}
+          alt={meal.name}
+          className="absolute inset-0 w-full h-full object-cover"
+          onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none' }}
+        />
+      ) : (
+        <div
+          className="absolute inset-0"
+          style={{ background: `linear-gradient(135deg, ${color}33 0%, ${color}11 100%)` }}
+        />
+      )}
+
+      {/* Dark gradient overlay */}
+      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+
+      {/* Pill label top-left */}
+      <div className="absolute top-2 left-2">
+        <span
+          className="text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full"
+          style={{ background: meal.active ? '#7ED957' : 'rgba(255,255,255,0.15)', color: '#fff' }}
+        >
+          {meal.type}
+        </span>
+      </div>
+
+      {/* Dot indicators top-right */}
+      <div className="absolute top-2 right-2 flex gap-1">
+        {meals.map((_, i) => (
+          <button
+            key={i}
+            onClick={(e) => { e.stopPropagation(); setActiveIdx(i); resetInterval() }}
+            className="rounded-full transition-all"
+            style={{
+              width: i === activeIdx ? 16 : 5,
+              height: 5,
+              background: i === activeIdx ? '#7ED957' : 'rgba(255,255,255,0.4)',
+            }}
+          />
+        ))}
+      </div>
+
+      {/* Emoji + name bottom */}
+      <div className="absolute bottom-2 left-3 right-3">
+        <div className="text-2xl mb-0.5">{meal.emoji}</div>
+        <div className="text-xs font-bold text-white truncate">{meal.name}</div>
+        <div className="text-[10px] text-white/60">{meal.time}</div>
+      </div>
+
+      {/* Click anywhere → nutrition view */}
+      <button
+        className="absolute inset-0 w-full h-full"
+        onClick={onNavigate}
+        aria-label="Open nutrition view"
+      />
+    </div>
+  )
+}
 
 export default function RightColumn({ onNavigate }: RightColumnProps) {
   const [weather, setWeather] = useState<WeatherData>(mockWeather)
@@ -121,62 +231,15 @@ export default function RightColumn({ onNavigate }: RightColumnProps) {
         </div>
       </div>
 
-      {/* Today's Menu */}
-      <button
-        onClick={() => onNavigate('nutrition')}
-        className="bg-card rounded-xl border border-border p-3 text-left hover:border-accent transition-colors w-full"
-      >
-        <h2 className="text-xs font-bold text-text-muted uppercase tracking-wider mb-2">
-          Today&apos;s Menu
-        </h2>
-
-        {meals && meals.length === 0 && (
-          <div className="text-xs text-text-muted">Nothing planned today</div>
+      {/* Nutrition — everyone's day + next-meal carousel */}
+      <NutritionPeople onNavigate={() => onNavigate('nutrition')}>
+        <div className="text-[9px] font-bold text-text-muted uppercase tracking-wider mb-1.5">Up next</div>
+        {meals === null ? (
+          <div className="h-[140px] rounded-lg bg-card-alt animate-pulse" />
+        ) : (
+          <MenuSlider meals={meals} onNavigate={() => onNavigate('nutrition')} />
         )}
-
-        {(meals ?? []).length > 0 && (
-          <div
-            className="grid gap-1.5 mb-1.5"
-            style={{ gridTemplateColumns: `repeat(${Math.min((meals ?? []).length, 3)}, minmax(0, 1fr))` }}
-          >
-            {(meals ?? []).slice(0, 3).map((meal) => (
-              <div
-                key={meal.type}
-                className="text-center bg-card-alt rounded-lg p-1.5 border-2 transition-all"
-                style={{ borderColor: meal.active ? 'var(--today-border)' : 'transparent' }}
-              >
-                <div
-                  className="text-[7px] font-bold uppercase"
-                  style={{ color: meal.active ? 'var(--today-border)' : 'var(--text-muted)' }}
-                >
-                  {meal.type}
-                </div>
-                <div className="text-2xl my-0.5">{meal.emoji}</div>
-                <div className="text-[9px] text-text-secondary truncate">{meal.name}</div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {(() => {
-          const next = (meals ?? []).find((m) => m.active)
-          if (!next) return null
-          return (
-            <div
-              className="flex items-center gap-2 bg-card-alt rounded-md px-2 py-1.5"
-              style={{ borderLeft: '3px solid var(--accent)' }}
-            >
-              <div className="min-w-0">
-                <div className="text-[7px] font-bold text-accent uppercase">Up Next</div>
-                <div className="text-[10px] font-semibold text-text truncate capitalize">
-                  {next.type} · {next.name}
-                </div>
-              </div>
-              <div className="ml-auto text-[9px] text-text-muted shrink-0">{next.time}</div>
-            </div>
-          )
-        })()}
-      </button>
+      </NutritionPeople>
 
       {/* Shopping List Mini */}
       <button
