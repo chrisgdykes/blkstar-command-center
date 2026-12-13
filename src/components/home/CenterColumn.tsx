@@ -10,6 +10,32 @@ interface CenterColumnProps {
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
+const CONFETTI = [
+  ['6%', '14%', '#fbbf24', 30], ['14%', '46%', '#60a5fa', -20], ['8%', '76%', '#34d399', 65],
+  ['88%', '12%', '#f9a8d4', -40], ['82%', '44%', '#fbbf24', 15], ['91%', '74%', '#60a5fa', 50],
+] as const
+
+function BirthdayTrim() {
+  return (
+    <span aria-hidden="true" className="absolute inset-0 rounded-lg border-[3px] border-amber-400 overflow-hidden pointer-events-none">
+      {CONFETTI.map(([left, top, color, turn]) => (
+        <span key={`${left}-${top}`} className="absolute w-1.5 h-[3px] rounded-sm"
+          style={{ left, top, backgroundColor: color, transform: `rotate(${turn}deg)` }} />
+      ))}
+    </span>
+  )
+}
+
+function CakeIcon() {
+  return (
+    <svg aria-hidden="true" width="18" height="17" viewBox="0 0 30 28">
+      <path d="M15 1c4 4 3 8 0 8s-4-4 0-8z" fill="#fbbf24" />
+      <rect x="13.5" y="9" width="3" height="6" fill="#60a5fa" />
+      <rect x="3" y="15" width="24" height="12" rx="3" fill="#f9a8d4" />
+    </svg>
+  )
+}
+
 function getDaysInMonth(year: number, month: number) {
   return new Date(year, month + 1, 0).getDate()
 }
@@ -205,8 +231,12 @@ export default function CenterColumn({ onNavigate }: CenterColumnProps) {
             ? `${cell.date.getFullYear()}-${String(cell.date.getMonth() + 1).padStart(2, '0')}-${String(cell.date.getDate()).padStart(2, '0')}`
             : null
           const dayEvents = dateKey ? (eventsByDate[dateKey] ?? []) : []
-          const visibleEvents = dayEvents.slice(0, 2)
-          const overflow = dayEvents.length - visibleEvents.length
+          const birthdays = dayEvents.filter(ev => ev.is_birthday)
+          const otherEvents = dayEvents.filter(ev => !ev.is_birthday)
+          const visibleEvents = otherEvents.slice(0, 2)
+          const overflow = otherEvents.length - visibleEvents.length
+          // "Sam's Birthday" -> "Sam"
+          const names = [...new Set(birthdays.map(ev => ev.title.replace(/(['’]s)?\s*birthday/i, '').trim() || 'Birthday'))].join(', ')
 
           return (
             <button
@@ -223,6 +253,8 @@ export default function CenterColumn({ onNavigate }: CenterColumnProps) {
                 ${cell.isToday ? 'ring-2 ring-today-border font-bold' : ''}
               `}
             >
+              {birthdays.length > 0 && <BirthdayTrim />}
+              {birthdays.length > 0 && <span className="absolute top-1 right-2"><CakeIcon /></span>}
               <span
                 className={`
                   w-6 h-6 flex items-center justify-center rounded-full text-[11px] self-center mb-0.5
@@ -233,7 +265,12 @@ export default function CenterColumn({ onNavigate }: CenterColumnProps) {
                 {cell.day}
               </span>
               {/* Event pills */}
-              <div className="w-full flex flex-col gap-px">
+              <div className="relative w-full flex flex-col gap-px">
+                {birthdays.length > 0 && (
+                  <div className="w-full truncate rounded px-1 text-[10px] font-extrabold text-center leading-tight py-px bg-amber-400 text-black" title={names}>
+                    {names}
+                  </div>
+                )}
                 {visibleEvents.map((ev) => (
                   <div
                     key={ev.id}

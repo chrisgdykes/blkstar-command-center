@@ -14,6 +14,7 @@ export interface CalendarEvent {
   source: 'manual' | 'google' | 'todoist'
   external_id?: string
   is_multi_day?: boolean
+  is_birthday?: boolean
 }
 
 export interface WeatherData {

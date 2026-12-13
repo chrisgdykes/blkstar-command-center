@@ -51,6 +51,7 @@ interface GoogleCalendarEvent {
   location?: string
   status?: string
   colorId?: string
+  eventType?: string
 }
 
 interface CalendarListEntry {
@@ -177,6 +178,8 @@ export async function GET(req: Request) {
           start_at: e.start?.dateTime || e.start?.date || '',
           end_at: e.end?.dateTime || e.end?.date || '',
           all_day: !e.start?.dateTime,
+          // Google's Birthday type, or an all-day event with "birthday" in the title
+          is_birthday: e.eventType === 'birthday' || (!e.start?.dateTime && /birthday/i.test(e.summary || '')),
           location: e.location || '',
           status: e.status === 'confirmed' ? 'confirmed' : 'scheduled',
           source: 'google' as const,
