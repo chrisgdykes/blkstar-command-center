@@ -87,7 +87,7 @@ function MenuSlider({ meals, onNavigate }: { meals: Meal[]; onNavigate: () => vo
   const color = MEAL_FALLBACK_COLORS[meal.type] ?? '#A78BFA'
 
   return (
-    <div className="relative overflow-hidden rounded-lg" style={{ height: 140 }}>
+    <div className="relative overflow-hidden rounded-lg" style={{ height: 76 }}>
       {/* Photo or colored background */}
       {photoSrc ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -135,7 +135,7 @@ function MenuSlider({ meals, onNavigate }: { meals: Meal[]; onNavigate: () => vo
 
       {/* Emoji + name bottom */}
       <div className="absolute bottom-2 left-3 right-3">
-        <div className="text-2xl mb-0.5">{meal.emoji}</div>
+        <div className="text-base leading-none mb-0.5">{meal.emoji}</div>
         <div className="text-xs font-bold text-white truncate">{meal.name}</div>
         <div className="text-[10px] text-white/60">{meal.time}</div>
       </div>
@@ -233,9 +233,8 @@ export default function RightColumn({ onNavigate }: RightColumnProps) {
 
       {/* Nutrition — everyone's day + next-meal carousel */}
       <NutritionPeople onNavigate={() => onNavigate('nutrition')}>
-        <div className="text-[9px] font-bold text-text-muted uppercase tracking-wider mb-1.5">Up next</div>
         {meals === null ? (
-          <div className="h-[140px] rounded-lg bg-card-alt animate-pulse" />
+          <div className="h-[76px] rounded-lg bg-card-alt animate-pulse" />
         ) : (
           <MenuSlider meals={meals} onNavigate={() => onNavigate('nutrition')} />
         )}
